@@ -316,34 +316,25 @@ class ThinkingProxy {
             return
         }
         
-        // Try to parse and modify JSON body for POST requests
-        var modifiedBody = bodyString
-        var thinkingEnabled = false
-        var matchedCopilotAlias = false
-        
-        if method == "POST" && !bodyString.isEmpty {
-            let aliasRewrite = ModelAliasMapper.rewriteModelIfAlias(in: bodyString)
-            modifiedBody = aliasRewrite.body
-            matchedCopilotAlias = aliasRewrite.matchedAlias
-
-            if let result = processThinkingParameter(jsonString: modifiedBody) {
-                modifiedBody = result.0
-                thinkingEnabled = result.1
-            }
-            // Strip cache_control fields that cause 400 errors via the OAuth route
-            if let stripped = stripCacheControl(from: modifiedBody) {
-                modifiedBody = stripped
-            }
-        }
-        
-        // Route Claude requests through Vercel AI Gateway when configured
-        if vercelConfig.isActive && method == "POST" && isClaudeModelRequest(body: modifiedBody) && !matchedCopilotAlias {
+        let upstream = prepareUpstreamRequest(method: method, path: rewrittenPath, body: bodyString)
+        if upstream.usesVercel {
             NSLog("[ThinkingProxy] Routing Claude request via Vercel AI Gateway")
-            forwardToVercel(method: method, path: "/v1/messages", version: httpVersion, headers: headers, body: modifiedBody, thinkingEnabled: thinkingEnabled, originalConnection: connection)
+            forwardToVercel(method: method, path: upstream.path, version: httpVersion, headers: headers, body: upstream.body, thinkingEnabled: upstream.thinkingEnabled, originalConnection: connection)
             return
         }
         
-        forwardRequest(method: method, path: rewrittenPath, version: httpVersion, headers: headers, body: modifiedBody, thinkingEnabled: thinkingEnabled, originalConnection: connection)
+        forwardRequest(method: method, path: upstream.path, version: httpVersion, headers: headers, body: upstream.body, thinkingEnabled: upstream.thinkingEnabled, originalConnection: connection)
+    }
+
+    func prepareUpstreamRequest(method: String, path: String, body: String)
+        -> (path: String, body: String, thinkingEnabled: Bool, usesVercel: Bool) {
+        guard method == "POST", !body.isEmpty else { return (path, body, false, false) }
+
+        let alias = ModelAliasMapper.rewriteModelIfAlias(in: body)
+        let usesVercel = vercelConfig.isActive && !alias.matchedAlias && isClaudeModelRequest(body: alias.body)
+        let upstreamPath = usesVercel ? "/v1/messages" : path
+        let (modifiedBody, thinkingEnabled) = processThinkingParameter(jsonString: alias.body, path: upstreamPath) ?? (alias.body, false)
+        return (upstreamPath, stripCacheControl(from: modifiedBody) ?? modifiedBody, thinkingEnabled, usesVercel)
     }
     
     private func isClaudeModelRequest(body: String) -> Bool {
@@ -406,7 +397,7 @@ class ThinkingProxy {
      Processes the JSON body to add thinking parameter if model name has a thinking suffix
      Returns tuple of (modifiedJSON, needsTransformation)
      */
-    private func processThinkingParameter(jsonString: String) -> (String, Bool)? {
+    func processThinkingParameter(jsonString: String, path: String) -> (String, Bool)? {
         guard let jsonData = jsonString.data(using: .utf8),
               var json = try? JSONSerialization.jsonObject(with: jsonData) as? [String: Any],
               let model = json["model"] as? String else {
@@ -447,7 +438,20 @@ class ThinkingProxy {
 
                 // Claude Opus 4.6+ requires adaptive thinking; older models use enabled+budget_tokens
                 let isAdaptiveModel = cleanModel.contains("opus-4-6") || cleanModel.contains("opus-4-7")
-                if isAdaptiveModel {
+                let isChatEndpoint = ["/v1/chat/completions", "/api/v1/chat/completions"].contains { endpoint in
+                    guard path.utf8.starts(with: endpoint.utf8) else { return false }
+                    let nextByte = path.utf8.dropFirst(endpoint.utf8.count).first
+                    return nextByte == nil || nextByte == UInt8(ascii: "?")
+                }
+                if cleanModel.hasPrefix("claude-") && isChatEndpoint {
+                    if json["reasoning_effort"] == nil {
+                        switch effectiveBudget {
+                        case ..<4096: json["reasoning_effort"] = "low"
+                        case ..<16384: json["reasoning_effort"] = "medium"
+                        default: json["reasoning_effort"] = "high"
+                        }
+                    }
+                } else if isAdaptiveModel {
                     json["thinking"] = ["type": "adaptive"]
                     NSLog("[ThinkingProxy] Using adaptive thinking for model '\(cleanModel)'")
                 } else {
