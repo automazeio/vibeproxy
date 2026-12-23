@@ -6,6 +6,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.8.406] - 2026-12-23
+
+### Updated
+- **CLIProxyAPI 8.1.36** - Latest upstream release (#677)
+  - Various upstream improvements and stability enhancements
+
+
 ## [1.8.405] - 2026-12-22
 
 ### Updated
@@ -3274,6 +3281,7 @@ All future changes will be documented here before release.
 
 ---
 
+[1.8.406]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.406
 [1.8.405]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.405
 [1.8.404]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.404
 [1.8.403]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.403
