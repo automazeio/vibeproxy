@@ -6,6 +6,17 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.8.407] - 2026-12-23
+
+### Security
+- **Release pipeline** - Auto-release now only merges bot-authored, same-repository CLIProxyAPI bump PRs that change nothing but the bundled binary
+- **Local proxy (port 8317)** - Rejects DNS-rebinding and cross-origin browser requests (Host / Origin / Sec-Fetch checks) and dot-segment paths; CLI clients are unaffected
+- **Credential files** - Account files stay `0600` after enabling/disabling an account, `~/.cli-proxy-api` is kept at `0700`, and loosened files are repaired on launch
+
+### Fixed
+- **Code signing** - The main executable keeps its entitlements after the app bundle is signed (#576)
+- **Release builds** - Moved CI and release jobs to the `macos-15` runner; builds had been cancelled since the `macos-14` image was retired (#637)
+
 ## [1.8.406] - 2026-12-23
 
 ### Updated
@@ -3281,6 +3292,7 @@ All future changes will be documented here before release.
 
 ---
 
+[1.8.407]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.407
 [1.8.406]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.406
 [1.8.405]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.405
 [1.8.404]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.404
