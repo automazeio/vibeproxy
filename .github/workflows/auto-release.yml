@@ -31,28 +31,59 @@ jobs:
           set -e
           echo "Checking for open CLIProxyAPI bump PRs..."
           
-          # Find open PRs with bump-cliproxyapi- branch prefix
-          PR_JSON=$(gh pr list --state open --json number,headRefName,title --jq '.[] | select(.headRefName | startswith("bump-cliproxyapi-"))' | head -1)
-          
+          # SECURITY: only PRs opened by update-cliproxyapi.yml may be auto-merged.
+          # Those PRs are created via AUTO_UPDATE_TOKEN, so they are authored by
+          # EXPECTED_AUTHOR from a branch in this repository (never a fork) and
+          # touch nothing but the bundled backend binary. Anything else that
+          # happens to use the bump-cliproxyapi- branch prefix is ignored.
+          EXPECTED_AUTHOR="ranaroussi"
+          EXPECTED_FILE="src/Sources/Resources/cli-proxy-api-plus"
+          REPO_OWNER="${GITHUB_REPOSITORY%%/*}"
+
+          PR_JSON=$(gh pr list --state open --base main \
+            --json number,headRefName,headRefOid,title,isCrossRepository,headRepositoryOwner,author \
+            --jq "[.[] | select(
+                    (.headRefName | test(\"^bump-cliproxyapi-[0-9]+\\\\.[0-9]+\\\\.[0-9]+(-[0-9]+)?$\"))
+                    and .isCrossRepository == false
+                    and .headRepositoryOwner.login == \"$REPO_OWNER\"
+                    and .author.login == \"$EXPECTED_AUTHOR\"
+                  )] | first // empty")
+
           if [ -z "$PR_JSON" ]; then
-            echo "No open CLIProxyAPI bump PRs found."
+            echo "No eligible CLIProxyAPI bump PRs found."
             echo "has_pr=false" >> $GITHUB_OUTPUT
             exit 0
           fi
-          
+
           PR_NUMBER=$(echo "$PR_JSON" | jq -r '.number')
           PR_BRANCH=$(echo "$PR_JSON" | jq -r '.headRefName')
+          PR_HEAD_SHA=$(echo "$PR_JSON" | jq -r '.headRefOid')
           PR_TITLE=$(echo "$PR_JSON" | jq -r '.title')
-          
-          # Extract version from branch name (bump-cliproxyapi-X.Y.Z)
-          CLIPROXY_VERSION=$(echo "$PR_BRANCH" | sed 's/bump-cliproxyapi-//')
-          
+
+          # Every commit on the PR must be authored by the expected account.
+          COMMIT_AUTHORS=$(gh pr view "$PR_NUMBER" --json commits --jq '[.commits[].authors[].login] | unique | join(",")')
+          if [ "$COMMIT_AUTHORS" != "$EXPECTED_AUTHOR" ]; then
+            echo "::error::PR #$PR_NUMBER has unexpected commit authors ($COMMIT_AUTHORS); refusing to auto-merge."
+            exit 1
+          fi
+
+          # The PR must change exactly one file: the bundled backend binary.
+          CHANGED_FILES=$(gh pr view "$PR_NUMBER" --json files --jq '[.files[].path] | join(",")')
+          if [ "$CHANGED_FILES" != "$EXPECTED_FILE" ]; then
+            echo "::error::PR #$PR_NUMBER changes unexpected files ($CHANGED_FILES); refusing to auto-merge."
+            exit 1
+          fi
+
+          # Extract version from branch name (bump-cliproxyapi-X.Y.Z), already regex-validated above
+          CLIPROXY_VERSION="${PR_BRANCH#bump-cliproxyapi-}"
+
           echo "Found PR #$PR_NUMBER: $PR_TITLE"
           echo "CLIProxyAPI version: $CLIPROXY_VERSION"
-          
+
           echo "has_pr=true" >> $GITHUB_OUTPUT
           echo "pr_number=$PR_NUMBER" >> $GITHUB_OUTPUT
           echo "pr_branch=$PR_BRANCH" >> $GITHUB_OUTPUT
+          echo "pr_head_sha=$PR_HEAD_SHA" >> $GITHUB_OUTPUT
           echo "cliproxy_version=$CLIPROXY_VERSION" >> $GITHUB_OUTPUT
 
       - name: Merge PR
@@ -62,9 +93,11 @@ jobs:
         run: |
           set -e
           PR_NUMBER="${{ steps.check-pr.outputs.pr_number }}"
-          
-          echo "Merging PR #$PR_NUMBER..."
-          gh pr merge "$PR_NUMBER" --squash --delete-branch
+          PR_HEAD_SHA="${{ steps.check-pr.outputs.pr_head_sha }}"
+
+          echo "Merging PR #$PR_NUMBER at $PR_HEAD_SHA..."
+          # --match-head-commit: abort if the branch moved after it was validated
+          gh pr merge "$PR_NUMBER" --squash --delete-branch --match-head-commit "$PR_HEAD_SHA"
           
           echo "✅ PR #$PR_NUMBER merged successfully"
 

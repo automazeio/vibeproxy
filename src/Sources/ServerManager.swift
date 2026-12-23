@@ -944,7 +944,7 @@ class ServerManager: ObservableObject {
         }
 
         do {
-            try FileManager.default.createDirectory(at: authDir, withIntermediateDirectories: true)
+            try CredentialFileSecurity.ensurePrivateDirectory(at: authDir)
             let mergedContent = try Yams.dump(object: mergedRoot)
             try mergedContent.write(to: mergedConfigPath, atomically: true, encoding: String.Encoding.utf8)
             try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: mergedConfigPath.path)

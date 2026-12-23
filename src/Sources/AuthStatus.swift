@@ -179,7 +179,7 @@ class AuthManager: ObservableObject {
             }
             json["disabled"] = !currentlyDisabled
             let updatedData = try JSONSerialization.data(withJSONObject: json, options: [.sortedKeys])
-            try updatedData.write(to: account.filePath, options: .atomic)
+            try CredentialFileSecurity.writePrivately(updatedData, to: account.filePath)
             NSLog("[AuthStatus] Toggled account disabled=%d", !currentlyDisabled)
             checkAuthStatus()
             return true

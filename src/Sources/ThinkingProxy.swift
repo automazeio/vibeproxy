@@ -277,7 +277,15 @@ class ThinkingProxy {
             let value = String(line[valueStart...]).trimmingCharacters(in: .whitespaces)
             headers.append((name, value))
         }
-        
+
+        // Block DNS-rebinding and cross-origin browser requests before doing anything else.
+        let requestGuard = LocalRequestGuard(allowsLANConnections: allowsLANConnections)
+        if case .reject(let statusCode, let reason) = requestGuard.evaluate(method: method, path: path, headers: headers) {
+            NSLog("[ThinkingProxy] Rejected request: %@", reason)
+            sendError(to: connection, statusCode: statusCode, message: reason)
+            return
+        }
+
         // Find the body start
         guard let bodyStartRange = requestString.range(of: "\r\n\r\n") else {
             NSLog("[ThinkingProxy] Error: Could not find body separator in request")
