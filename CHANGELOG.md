@@ -6,6 +6,185 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.8.408] - 2026-12-24
+
+### Updated
+- **CLIProxyAPI 8.1.37** - Latest upstream release (#678)
+  - Various upstream improvements and stability enhancements
+
+
+## [1.8.407] - 2026-12-23
+
+### Security
+- **Release pipeline** - Auto-release now only merges bot-authored, same-repository CLIProxyAPI bump PRs that change nothing but the bundled binary
+- **Local proxy (port 8317)** - Rejects DNS-rebinding and cross-origin browser requests (Host / Origin / Sec-Fetch checks) and dot-segment paths; CLI clients are unaffected
+- **Credential files** - Account files stay `0600` after enabling/disabling an account, `~/.cli-proxy-api` is kept at `0700`, and loosened files are repaired on launch
+
+### Fixed
+- **Code signing** - The main executable keeps its entitlements after the app bundle is signed (#576)
+- **Release builds** - Moved CI and release jobs to the `macos-15` runner; builds had been cancelled since the `macos-14` image was retired (#637)
+
+## [1.8.406] - 2026-12-23
+
+### Updated
+- **CLIProxyAPI 8.1.36** - Latest upstream release (#677)
+  - Various upstream improvements and stability enhancements
+
+
+## [1.8.405] - 2026-12-22
+
+### Updated
+- **CLIProxyAPI 8.1.35** - Latest upstream release (#676)
+  - Various upstream improvements and stability enhancements
+
+
+## [1.8.404] - 2026-12-21
+
+### Updated
+- **CLIProxyAPI 8.1.34** - Latest upstream release (#675)
+  - Various upstream improvements and stability enhancements
+
+
+## [1.8.403] - 2026-12-21
+
+### Updated
+- **CLIProxyAPI 8.1.33** - Latest upstream release (#674)
+  - Various upstream improvements and stability enhancements
+
+
+## [1.8.402] - 2026-12-20
+
+### Updated
+- **CLIProxyAPI 8.1.32** - Latest upstream release (#673)
+  - Various upstream improvements and stability enhancements
+
+
+## [1.8.401] - 2026-12-18
+
+### Updated
+- **CLIProxyAPI 8.1.31** - Latest upstream release (#672)
+  - Various upstream improvements and stability enhancements
+
+
+## [1.8.400] - 2026-12-17
+
+### Updated
+- **CLIProxyAPI 8.1.29** - Latest upstream release (#671)
+  - Various upstream improvements and stability enhancements
+
+
+## [1.8.399] - 2026-12-16
+
+### Updated
+- **CLIProxyAPI 8.1.28** - Latest upstream release (#670)
+  - Various upstream improvements and stability enhancements
+
+
+## [1.8.398] - 2026-12-15
+
+### Updated
+- **CLIProxyAPI 8.1.27** - Latest upstream release (#669)
+  - Various upstream improvements and stability enhancements
+
+
+## [1.8.397] - 2026-12-14
+
+### Updated
+- **CLIProxyAPI 8.1.25** - Latest upstream release (#668)
+  - Various upstream improvements and stability enhancements
+
+
+## [1.8.396] - 2026-12-12
+
+### Updated
+- **CLIProxyAPI 8.1.23** - Latest upstream release (#666)
+  - Various upstream improvements and stability enhancements
+
+
+## [1.8.395] - 2026-12-12
+
+### Updated
+- **CLIProxyAPI 8.1.21** - Latest upstream release (#665)
+  - Various upstream improvements and stability enhancements
+
+
+## [1.8.394] - 2026-12-10
+
+### Updated
+- **CLIProxyAPI 8.1.20** - Latest upstream release (#664)
+  - Various upstream improvements and stability enhancements
+
+
+## [1.8.393] - 2026-12-09
+
+### Updated
+- **CLIProxyAPI 8.1.19** - Latest upstream release (#663)
+  - Various upstream improvements and stability enhancements
+
+
+## [1.8.392] - 2026-12-08
+
+### Updated
+- **CLIProxyAPI 8.1.18** - Latest upstream release (#661)
+  - Various upstream improvements and stability enhancements
+
+
+## [1.8.391] - 2026-12-06
+
+### Updated
+- **CLIProxyAPI 8.1.17** - Latest upstream release (#660)
+  - Various upstream improvements and stability enhancements
+
+
+## [1.8.390] - 2026-12-06
+
+### Updated
+- **CLIProxyAPI 8.1.16** - Latest upstream release (#659)
+  - Various upstream improvements and stability enhancements
+
+
+## [1.8.389] - 2026-12-04
+
+### Updated
+- **CLIProxyAPI 8.1.15** - Latest upstream release (#658)
+  - Various upstream improvements and stability enhancements
+
+
+## [1.8.388] - 2026-12-04
+
+### Updated
+- **CLIProxyAPI 8.1.14** - Latest upstream release (#657)
+  - Various upstream improvements and stability enhancements
+
+
+## [1.8.387] - 2026-12-03
+
+### Updated
+- **CLIProxyAPI 8.1.13** - Latest upstream release (#656)
+  - Various upstream improvements and stability enhancements
+
+
+## [1.8.386] - 2026-12-03
+
+### Updated
+- **CLIProxyAPI 8.1.12** - Latest upstream release (#655)
+  - Various upstream improvements and stability enhancements
+
+
+## [1.8.385] - 2026-12-02
+
+### Updated
+- **CLIProxyAPI 8.1.11** - Latest upstream release (#654)
+  - Various upstream improvements and stability enhancements
+
+
+## [1.8.384] - 2026-12-01
+
+### Updated
+- **CLIProxyAPI 8.1.10** - Latest upstream release (#653)
+  - Various upstream improvements and stability enhancements
+
+
 ## [1.8.383] - 2026-11-28
 
 ### Updated
@@ -3120,6 +3299,31 @@ All future changes will be documented here before release.
 
 ---
 
+[1.8.408]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.408
+[1.8.407]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.407
+[1.8.406]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.406
+[1.8.405]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.405
+[1.8.404]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.404
+[1.8.403]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.403
+[1.8.402]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.402
+[1.8.401]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.401
+[1.8.400]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.400
+[1.8.399]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.399
+[1.8.398]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.398
+[1.8.397]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.397
+[1.8.396]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.396
+[1.8.395]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.395
+[1.8.394]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.394
+[1.8.393]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.393
+[1.8.392]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.392
+[1.8.391]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.391
+[1.8.390]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.390
+[1.8.389]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.389
+[1.8.388]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.388
+[1.8.387]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.387
+[1.8.386]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.386
+[1.8.385]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.385
+[1.8.384]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.384
 [1.8.383]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.383
 [1.8.382]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.382
 [1.8.381]: https://github.com/automazeio/vibeproxy/releases/tag/v1.8.381
