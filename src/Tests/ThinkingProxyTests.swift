@@ -3,6 +3,77 @@ import Network
 @testable import CLIProxyMenuBar
 
 final class ThinkingProxyTests: XCTestCase {
+    func testThinkingSuffixOnChatCompletionsUsesReasoningEffort() throws {
+        let body = #"{"model":"claude-haiku-4-5-20251001-thinking-2000"}"#
+        let result = try XCTUnwrap(ThinkingProxy().processThinkingParameter(jsonString: body, path: "/v1/chat/completions"))
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(result.0.utf8)) as? [String: Any])
+        XCTAssertEqual(json["model"] as? String, "claude-haiku-4-5-20251001")
+        XCTAssertEqual(json["reasoning_effort"] as? String, "low")
+        XCTAssertNil(json["thinking"])
+        XCTAssertTrue(result.1)
+    }
+
+    func testChatCompletionsMapsAdaptiveOpusBudgetsAndKeepsTokenHeadroom() throws {
+        let proxy = ThinkingProxy()
+        let cases = [(4095, "low"), (4096, "medium"), (16383, "medium"), (16384, "high"), (20000, "high")]
+        for (budget, effort) in cases {
+            let body = #"{"model":"claude-opus-4-7-thinking-\#(budget)","max_tokens":1000}"#
+            let upstream = proxy.prepareUpstreamRequest(method: "POST", path: "/api/v1/chat/completions?stream=true", body: body)
+            let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(upstream.body.utf8)) as? [String: Any])
+            XCTAssertEqual(json["model"] as? String, "claude-opus-4-7")
+            XCTAssertEqual(json["reasoning_effort"] as? String, effort, "budget \(budget)")
+            XCTAssertNil(json["thinking"])
+            XCTAssertGreaterThan(try XCTUnwrap(json["max_tokens"] as? Int), budget)
+            XCTAssertTrue(upstream.thinkingEnabled)
+        }
+    }
+
+    func testChatCompletionsPreservesExplicitReasoningEffort() throws {
+        let body = #"{"model":"claude-opus-4-6-thinking-20000","reasoning_effort":"low"}"#
+        let forwarded = try forwardThroughProxy(body: body, path: "/v1/chat/completions", expectedPath: "/v1/chat/completions")
+        XCTAssertEqual(forwarded["model"] as? String, "claude-opus-4-6")
+        XCTAssertEqual(forwarded["reasoning_effort"] as? String, "low")
+        XCTAssertNil(forwarded["thinking"])
+    }
+
+    func testGeminiClaudeKeepsThinkingModelOnChatCompletions() throws {
+        let body = #"{"model":"gemini-claude-opus-4-5-thinking-2000"}"#
+        let result = try XCTUnwrap(ThinkingProxy().processThinkingParameter(jsonString: body, path: "/v1/chat/completions"))
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(result.0.utf8)) as? [String: Any])
+        XCTAssertEqual(json["model"] as? String, "gemini-claude-opus-4-5-thinking")
+        XCTAssertEqual(json["thinking"] as? NSDictionary, ["type": "enabled", "budget_tokens": 2000] as NSDictionary)
+        XCTAssertNil(json["reasoning_effort"])
+    }
+
+    func testChatCompletionsSkipsReasoningForInvalidOrInapplicableSuffixes() throws {
+        let proxy = ThinkingProxy()
+        let cases = [("claude-haiku-thinking-abc", "claude-haiku"),
+                     ("claude-haiku", "claude-haiku"),
+                     ("gpt-5-thinking-2000", "gpt-5-thinking-2000")]
+        for (model, expected) in cases {
+            let body = #"{"model":"\#(model)"}"#
+            let result = try XCTUnwrap(proxy.processThinkingParameter(jsonString: body, path: "/v1/chat/completions"))
+            let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(result.0.utf8)) as? [String: String])
+            XCTAssertEqual(json, ["model": expected])
+        }
+    }
+
+    func testVercelChatCompletionsUsesMessagesThinkingFormat() throws {
+        let proxy = ThinkingProxy()
+        proxy.vercelConfig = VercelGatewayConfig(enabled: true, apiKey: "test")
+        let body = #"{"model":"claude-haiku-4-5-20251001-thinking-2000"}"#
+        let upstream = proxy.prepareUpstreamRequest(method: "POST", path: "/v1/chat/completions", body: body)
+        XCTAssertTrue(upstream.usesVercel)
+        XCTAssertEqual(upstream.path, "/v1/messages")
+        XCTAssertTrue(upstream.thinkingEnabled)
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(upstream.body.utf8)) as? [String: Any])
+        XCTAssertEqual(json["model"] as? String, "claude-haiku-4-5-20251001")
+        let thinking = try XCTUnwrap(json["thinking"] as? [String: Any])
+        XCTAssertEqual(thinking["type"] as? String, "enabled")
+        XCTAssertEqual(thinking["budget_tokens"] as? Int, 2000)
+        XCTAssertNil(json["reasoning_effort"])
+    }
+
     func testForwardingPreservesCacheDirectivesAcrossModelAndPathRewrites() throws {
         let cases = [
             ("claude-sonnet-4-5-20250929", "/v1/messages", "claude-sonnet-4-5-20250929", "/v1/messages"),
