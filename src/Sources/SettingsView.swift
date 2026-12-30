@@ -128,7 +128,6 @@ struct ServiceRow<ExtraContent: View>: View {
     let onDisconnect: (AuthAccount) -> Void
     let onToggleDisabled: (AuthAccount) -> Void
     let onToggleEnabled: (Bool) -> Void
-    var onExpandChange: ((Bool) -> Void)? = nil
     @ViewBuilder var extraContent: () -> ExtraContent
 
     @State private var isExpanded = false
@@ -259,9 +258,6 @@ struct ServiceRow<ExtraContent: View>: View {
                 isExpanded = true
             }
         }
-        .onChange(of: isExpanded) { newValue in
-            onExpandChange?(newValue)
-        }
         .alert("Remove Account", isPresented: $showingRemoveConfirmation) {
             Button("Cancel", role: .cancel) {
                 accountToRemove = nil
@@ -345,7 +341,6 @@ struct CustomProviderRow: View {
     let onDisconnect: (CustomProviderCredential) -> Void
     let onToggleDisabled: (CustomProviderCredential) -> Void
     let onToggleEnabled: (Bool) -> Void
-    var onExpandChange: ((Bool) -> Void)? = nil
     
     @State private var isExpanded = false
     @State private var credentialToRemove: CustomProviderCredential?
@@ -493,9 +488,6 @@ struct CustomProviderRow: View {
         }
         .padding(.vertical, 4)
         .help(provider.effectiveHelpText)
-        .onChange(of: isExpanded) { newValue in
-            onExpandChange?(newValue)
-        }
         .alert("Remove API Key", isPresented: $showingRemoveConfirmation) {
             Button("Cancel", role: .cancel) {
                 credentialToRemove = nil
@@ -511,6 +503,22 @@ struct CustomProviderRow: View {
                 Text("Are you sure you want to remove \(credential.label) from \(provider.title)?")
             }
         }
+    }
+}
+
+struct SettingsLayout<Rows: View, Footer: View>: View {
+    @ViewBuilder let rows: Rows
+    @ViewBuilder let footer: Footer
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Form { rows }
+                .formStyle(.grouped)
+                .frame(maxHeight: .infinity)
+            Spacer().frame(height: 6)
+            footer
+        }
+        .frame(minWidth: 480, idealWidth: 480, minHeight: 420, idealHeight: 740)
     }
 }
 
@@ -532,7 +540,6 @@ struct SettingsView: View {
     @State private var claudeSetupToken = ""
     @State private var selectedCustomProvider: CustomProviderDefinition?
     @State private var customProviderApiKey = ""
-    @State private var expandedRowCount = 0
     
     private enum Timing {
         static let serverRestartDelay: TimeInterval = 0.3
@@ -546,8 +553,8 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            Form {
+        SettingsLayout {
+            Group {
                 Section {
                     HStack {
                         Text("Server status")
@@ -618,8 +625,7 @@ struct SettingsView: View {
                         onConnect: { connectService(.antigravity) },
                         onDisconnect: { account in disconnectAccount(account) },
                         onToggleDisabled: { account in toggleAccountDisabled(account) },
-                        onToggleEnabled: { enabled in serverManager.setProviderEnabled("antigravity", enabled: enabled) },
-                        onExpandChange: { expanded in expandedRowCount += expanded ? 1 : -1 }
+                        onToggleEnabled: { enabled in serverManager.setProviderEnabled("antigravity", enabled: enabled) }
                     ) { EmptyView() }
 
                     ServiceRow(
@@ -643,8 +649,7 @@ struct SettingsView: View {
                         },
                         onDisconnect: { account in disconnectAccount(account) },
                         onToggleDisabled: { account in toggleAccountDisabled(account) },
-                        onToggleEnabled: { enabled in serverManager.setProviderEnabled("claude", enabled: enabled) },
-                        onExpandChange: { expanded in expandedRowCount += expanded ? 1 : -1 }
+                        onToggleEnabled: { enabled in serverManager.setProviderEnabled("claude", enabled: enabled) }
                     ) {
                         VercelGatewayControls(serverManager: serverManager)
                     }
@@ -664,8 +669,7 @@ struct SettingsView: View {
                         onConnect: { connectService(.codex) },
                         onDisconnect: { account in disconnectAccount(account) },
                         onToggleDisabled: { account in toggleAccountDisabled(account) },
-                        onToggleEnabled: { enabled in serverManager.setProviderEnabled("codex", enabled: enabled) },
-                        onExpandChange: { expanded in expandedRowCount += expanded ? 1 : -1 }
+                        onToggleEnabled: { enabled in serverManager.setProviderEnabled("codex", enabled: enabled) }
                     ) { EmptyView() }
 
                     ServiceRow(
@@ -683,8 +687,7 @@ struct SettingsView: View {
                         onConnect: { connectService(.gemini) },
                         onDisconnect: { account in disconnectAccount(account) },
                         onToggleDisabled: { account in toggleAccountDisabled(account) },
-                        onToggleEnabled: { enabled in serverManager.setProviderEnabled("gemini", enabled: enabled) },
-                        onExpandChange: { expanded in expandedRowCount += expanded ? 1 : -1 }
+                        onToggleEnabled: { enabled in serverManager.setProviderEnabled("gemini", enabled: enabled) }
                     ) { EmptyView() }
 
                     ServiceRow(
@@ -702,8 +705,7 @@ struct SettingsView: View {
                         onConnect: { connectService(.kimi) },
                         onDisconnect: { account in disconnectAccount(account) },
                         onToggleDisabled: { account in toggleAccountDisabled(account) },
-                        onToggleEnabled: { enabled in serverManager.setProviderEnabled("kimi", enabled: enabled) },
-                        onExpandChange: { expanded in expandedRowCount += expanded ? 1 : -1 }
+                        onToggleEnabled: { enabled in serverManager.setProviderEnabled("kimi", enabled: enabled) }
                     ) { EmptyView() }
 
                     ServiceRow(
@@ -721,8 +723,7 @@ struct SettingsView: View {
                         onConnect: { connectService(.copilot) },
                         onDisconnect: { account in disconnectAccount(account) },
                         onToggleDisabled: { account in toggleAccountDisabled(account) },
-                        onToggleEnabled: { enabled in serverManager.setProviderEnabled("github-copilot", enabled: enabled) },
-                        onExpandChange: { expanded in expandedRowCount += expanded ? 1 : -1 }
+                        onToggleEnabled: { enabled in serverManager.setProviderEnabled("github-copilot", enabled: enabled) }
                     ) { EmptyView() }
 
                     ServiceRow(
@@ -740,8 +741,7 @@ struct SettingsView: View {
                         onConnect: { showingQwenEmailPrompt = true },
                         onDisconnect: { account in disconnectAccount(account) },
                         onToggleDisabled: { account in toggleAccountDisabled(account) },
-                        onToggleEnabled: { enabled in serverManager.setProviderEnabled("qwen", enabled: enabled) },
-                        onExpandChange: { expanded in expandedRowCount += expanded ? 1 : -1 }
+                        onToggleEnabled: { enabled in serverManager.setProviderEnabled("qwen", enabled: enabled) }
                     ) { EmptyView() }
 
                     ServiceRow(
@@ -759,8 +759,7 @@ struct SettingsView: View {
                         onConnect: { showingZaiApiKeyPrompt = true },
                         onDisconnect: { account in disconnectAccount(account) },
                         onToggleDisabled: { account in toggleAccountDisabled(account) },
-                        onToggleEnabled: { enabled in serverManager.setProviderEnabled("zai", enabled: enabled) },
-                        onExpandChange: { expanded in expandedRowCount += expanded ? 1 : -1 }
+                        onToggleEnabled: { enabled in serverManager.setProviderEnabled("zai", enabled: enabled) }
                     ) { EmptyView() }
                 }
                 
@@ -784,22 +783,13 @@ struct SettingsView: View {
                                 },
                                 onToggleEnabled: { enabled in
                                     serverManager.setProviderEnabled(provider.id, enabled: enabled)
-                                },
-                                onExpandChange: { expanded in
-                                    expandedRowCount += expanded ? 1 : -1
                                 }
                             )
                         }
                     }
                 }
             }
-            .formStyle(.grouped)
-            .scrollDisabled(expandedRowCount == 0)
-
-            Spacer()
-                .frame(height: 6)
-
-            // Footer
+        } footer: {
             VStack(spacing: 4) {
                 HStack(spacing: 4) {
                     Text("VibeProxy \(appVersion) was made possible thanks to")
@@ -845,7 +835,6 @@ struct SettingsView: View {
             }
             .padding(.bottom, 12)
         }
-        .frame(width: 480, height: 740)
         .sheet(isPresented: $showingQwenEmailPrompt) {
             VStack(spacing: 16) {
                 Text("Qwen Account Email")
