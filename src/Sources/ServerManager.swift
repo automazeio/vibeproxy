@@ -226,9 +226,8 @@ class ServerManager: ObservableObject {
     deinit {
         // Ensure cleanup on deallocation
         terminateActiveAuthProcessIfNeeded(reason: "deinit cleanup")
-        if let process, process.isRunning {
-            process.terminate()
-        }
+        stop()
+        killOrphanedProcesses()
     }
     
     func start(completion: @escaping (Bool) -> Void) {

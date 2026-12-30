@@ -3,10 +3,13 @@ import XCTest
 @testable import CLIProxyMenuBar
 
 final class SettingsViewTests: XCTestCase {
+    // Kept for the whole run: ServerManager.deinit stops the backend, which this layout test must not trigger.
+    private static let serverManager = ServerManager()
+
     @MainActor
     func testCollapsedProvidersScrollAboveFooterInShortWindow() throws {
         _ = NSApplication.shared
-        let host = NSHostingView(rootView: SettingsView(serverManager: ServerManager()))
+        let host = NSHostingView(rootView: SettingsView(serverManager: Self.serverManager))
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 480, height: 740),
                               styleMask: [.titled, .resizable], backing: .buffered, defer: false)
         window.contentView = host
