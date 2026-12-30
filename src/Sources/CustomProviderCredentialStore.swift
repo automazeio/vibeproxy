@@ -197,7 +197,7 @@ final class CustomProviderCredentialStore {
 
     private func ensureDirectoryExists() throws {
         do {
-            try fileManager.createDirectory(at: directoryURL, withIntermediateDirectories: true)
+            try CredentialFileSecurity.ensurePrivateDirectory(at: directoryURL, fileManager: fileManager)
         } catch {
             throw CustomProviderCredentialStoreError.failedToCreateDirectory(
                 "Failed to create auth directory at \(directoryURL.path): \(error.localizedDescription)"

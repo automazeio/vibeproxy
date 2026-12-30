@@ -412,7 +412,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNoti
 
     private func startMonitoringAuthDirectory() {
         let authDir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".cli-proxy-api")
-        try? FileManager.default.createDirectory(at: authDir, withIntermediateDirectories: true)
+        CredentialFileSecurity.tightenExistingPermissions(in: authDir)
 
         let fileDescriptor = open(authDir.path, O_EVTONLY)
         guard fileDescriptor >= 0 else { return }

@@ -196,8 +196,15 @@ if [ -n "$CODESIGN_IDENTITY" ]; then
         codesign --force --sign "$CODESIGN_IDENTITY" --options runtime --timestamp "$APP_DIR/Contents/MacOS/CLIProxyMenuBar"
     fi
     
-    # Then sign the entire app bundle
-    codesign --force --sign "$CODESIGN_IDENTITY" --options runtime --timestamp "$APP_DIR"
+    # Then sign the entire app bundle. Signing the bundle re-signs its main
+    # executable, so the entitlements must be passed again here or the ones
+    # applied above are silently discarded (#576).
+    if [ -f "$PROJECT_DIR/entitlements.plist" ]; then
+        codesign --force --sign "$CODESIGN_IDENTITY" --options runtime --timestamp \
+            --entitlements "$PROJECT_DIR/entitlements.plist" "$APP_DIR"
+    else
+        codesign --force --sign "$CODESIGN_IDENTITY" --options runtime --timestamp "$APP_DIR"
+    fi
     
     echo -e "${GREEN}✅ Code signed successfully${NC}"
     
