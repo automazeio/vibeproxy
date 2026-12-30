@@ -48,18 +48,25 @@ jobs:
 
       - name: Get latest CLIProxyAPI release
         id: get-latest-release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          set -e
-          LATEST_JSON=$(curl -s -f https://api.github.com/repos/router-for-me/CLIProxyAPI/releases/latest)
-          
-          if [ -z "$LATEST_JSON" ]; then
-            echo "Error: Failed to fetch latest release JSON" >&2
+          set -euo pipefail
+          response=$(mktemp)
+          trap 'rm -f "$response"' EXIT
+          if ! status=$(curl --silent --show-error --fail-with-body \
+            --retry 3 --retry-max-time 90 --connect-timeout 10 --max-time 30 \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            --header 'Accept: application/vnd.github+json' \
+            --output "$response" --write-out '%{http_code}' \
+            https://api.github.com/repos/router-for-me/CLIProxyAPI/releases/latest); then
+            message=$(jq -r '.message // empty' "$response" 2>/dev/null || true)
+            printf 'CLIProxyAPI release lookup failed (HTTP %s): %s\n' "$status" "${message:-see curl error above}" >&2
             exit 1
           fi
 
-          # Ensure pure JSON by stripping potential non-printable characters if any
-          LATEST_TAG=$(echo "$LATEST_JSON" | tr -d '\000-\037' | jq -r .tag_name)
-          
+          LATEST_JSON=$(cat "$response")
+          LATEST_TAG=$(jq -r '.tag_name' "$response")
           if [ -z "$LATEST_TAG" ] || [ "$LATEST_TAG" = "null" ]; then
             echo "Error: Failed to extract tag_name from JSON" >&2
             exit 1
@@ -82,10 +89,12 @@ jobs:
             exit 1
           fi
 
-          echo "latest_tag=$LATEST_TAG" >> $GITHUB_OUTPUT
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
-          echo "darwin_asset_name=$DARWIN_ASSET_NAME" >> $GITHUB_OUTPUT
-          echo "darwin_asset_url=$DARWIN_ASSET_URL" >> $GITHUB_OUTPUT
+          {
+            echo "latest_tag=$LATEST_TAG"
+            echo "version=$VERSION"
+            echo "darwin_asset_name=$DARWIN_ASSET_NAME"
+            echo "darwin_asset_url=$DARWIN_ASSET_URL"
+          } >> "$GITHUB_OUTPUT"
           echo "Found latest version: $VERSION"
 
       - name: Download and Install CLIProxyAPI
@@ -177,7 +186,7 @@ jobs:
           if command -v file >/dev/null 2>&1; then
             FILE_TYPE=$(file "$TARGET_FILE")
             echo "File type: $FILE_TYPE"
-            if ! echo "$FILE_TYPE" | grep -q -E "(Mach-O|executable)"; then
+            if ! grep -q -E "(Mach-O|executable)" <<< "$FILE_TYPE"; then
               echo "Warning: File type doesn't look like a binary executable" >&2
             fi
           fi
