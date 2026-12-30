@@ -261,6 +261,19 @@ final class ConfigComposerTests: XCTestCase {
         XCTAssertNil(provider(named: "nvidia", in: runtime))
     }
 
+    func testRuntimePortsAvoidThinkingProxyCollision() {
+        let flat = composeRuntimeConfig(baseRoot: ["port": 8317])
+        XCTAssertEqual(flat["port"] as? Int, 8318)
+        XCTAssertNil(flat["server"])
+        let nested = composeRuntimeConfig(baseRoot: ["server": ["port": 8317, "callback_port": 1455]])
+        XCTAssertEqual(nested["port"] as? Int, 8318)
+        XCTAssertEqual(dictionary(nested["server"])["port"] as? Int, 8318)
+        XCTAssertEqual(dictionary(nested["server"])["callback_port"] as? Int, 1455)
+        let valid = composeRuntimeConfig(baseRoot: ["port": 9000, "server": ["port": 9001]])
+        XCTAssertEqual(valid["port"] as? Int, 9000)
+        XCTAssertEqual(dictionary(valid["server"])["port"] as? Int, 9001)
+    }
+
     func testOAuthWildcardExclusionDetection() {
         let root: [String: Any] = [
             "oauth-excluded-models": [

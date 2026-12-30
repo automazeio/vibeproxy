@@ -157,6 +157,17 @@ enum ConfigComposer {
     ) -> [String: Any] {
         var mergedRoot = baseRoot
         
+        // The backend reads the flat port. Keep any existing nested setting
+        // consistent when it collides with ThinkingProxy, without rewriting user YAML.
+        if String(describing: mergedRoot["port"] ?? 8317) == "8317" {
+            mergedRoot["port"] = 8318
+        }
+        if var server = mergedRoot["server"].flatMap(stringKeyedDictionary),
+           let port = server["port"], String(describing: port) == "8317" {
+            server["port"] = 8318
+            mergedRoot["server"] = server
+        }
+
         let oauthExcludedModels = buildOAuthExcludedModels(
             from: mergedRoot["oauth-excluded-models"],
             disabledOAuthProviderKeys: disabledOAuthProviderKeys
