@@ -6,6 +6,17 @@
     <description>Most recent updates to VibeProxy for Intel Macs</description>
     <language>en</language>
     <item>
+      <title>Version 1.8.415</title>
+      <sparkle:version>1461</sparkle:version>
+      <sparkle:shortVersionString>1.8.415</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <pubDate>Fri, 01 Jan 2027 12:12:08 +0000</pubDate>
+      <enclosure url="https://github.com/automazeio/vibeproxy/releases/download/v1.8.415/VibeProxy-x86_64.zip"
+                 type="application/octet-stream"
+                 sparkle:edSignature="rYz+qQQeNsoATsCbQP2MhqMYGhbkxcoOncz99SQBrisaKXvyeSNfqtj2YHegX15ozKpeY/1MSX6q+7uHY+OnCQ=="
+                 length="36398314"/>
+    </item>
+    <item>
       <title>Version 1.8.414</title>
       <sparkle:version>1458</sparkle:version>
       <sparkle:shortVersionString>1.8.414</sparkle:shortVersionString>
