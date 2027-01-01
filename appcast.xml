@@ -6,6 +6,17 @@
     <description>Most recent updates to VibeProxy</description>
     <language>en</language>
     <item>
+      <title>Version 1.8.414</title>
+      <sparkle:version>1458</sparkle:version>
+      <sparkle:shortVersionString>1.8.414</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <pubDate>Fri, 01 Jan 2027 00:12:39 +0000</pubDate>
+      <enclosure url="https://github.com/automazeio/vibeproxy/releases/download/v1.8.414/VibeProxy-arm64.zip"
+                 type="application/octet-stream"
+                 sparkle:edSignature="no4GT5jF8EDkTfmuHWbQWCid2FI4h71v9qldJnsyKAxIDx7JmNRtfYxL98CCvsEM3VnB8BstoIn1okDM9Zh0Cg=="
+                 length="33212900"/>
+    </item>
+    <item>
       <title>Version 1.8.413</title>
       <sparkle:version>1455</sparkle:version>
       <sparkle:shortVersionString>1.8.413</sparkle:shortVersionString>
